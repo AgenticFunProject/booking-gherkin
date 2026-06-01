@@ -206,8 +206,7 @@ class BookingPersistenceRuntimeContractTest extends EmbeddedPostgresTestSupport 
                         "--spring.datasource.url=" + jdbcUrl(),
                         "--spring.datasource.username=" + username(),
                         "--spring.datasource.password=" + password(),
-                        "--spring.datasource.driver-class-name=org.postgresql.Driver",
-                        "--spring.sql.init.mode=always");
+                        "--spring.datasource.driver-class-name=org.postgresql.Driver");
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup((WebApplicationContext) context).build();
         return new RunningApplication(
                 context,

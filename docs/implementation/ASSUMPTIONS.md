@@ -62,6 +62,14 @@ explicitly requests a feature-specification change.
 - Affected feature files or scenarios: `features/persistence-runtime.feature` scenarios that depend on durable booking storage across restart.
 - Follow-up needed: If the runtime schema expands, add migration tooling instead of relying on `schema.sql` alone.
 
+### 2026-06-01 - Flyway Schema Management
+
+- Context: The PostgreSQL-backed runtime now needs upgradeable schema management rather than a one-off bootstrap file.
+- Assumption: Flyway owns the booking schema lifecycle, starting with a versioned migration for the `bookings` table and indexes.
+- Risk: Future schema changes must keep migrations ordered and idempotent enough for repeated local and test startup.
+- Affected feature files or scenarios: `features/persistence-runtime.feature` scenarios that require database bootstrap and restart stability.
+- Follow-up needed: Add additional Flyway versioned migrations for future schema changes instead of editing the baseline SQL directly.
+
 ### 2026-05-28 - First Slice Equipment Type Allowlist
 
 - Context: `features/booking-create.feature` accepts `20FT`, `40HC`, and `REEFER` examples and explicitly rejects `45FT`, but does not provide a complete equipment type catalog.

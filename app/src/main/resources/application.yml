@@ -13,9 +13,6 @@ spring:
     username: ${BOOKING_DATABASE_USERNAME:booking_gherkin}
     password: ${BOOKING_DATABASE_PASSWORD:booking_gherkin}
     driver-class-name: org.postgresql.Driver
-  sql:
-    init:
-      mode: always
 
 management:
   endpoints:

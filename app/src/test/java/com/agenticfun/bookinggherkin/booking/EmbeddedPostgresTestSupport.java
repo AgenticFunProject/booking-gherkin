@@ -19,7 +19,6 @@ abstract class EmbeddedPostgresTestSupport {
         registry.add("spring.datasource.username", EmbeddedPostgresTestSupport::username);
         registry.add("spring.datasource.password", EmbeddedPostgresTestSupport::password);
         registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
-        registry.add("spring.sql.init.mode", () -> "always");
     }
 
     protected static String jdbcUrl() {
