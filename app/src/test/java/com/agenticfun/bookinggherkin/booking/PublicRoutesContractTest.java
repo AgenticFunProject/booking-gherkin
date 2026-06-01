@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 @SpringBootTest(properties = "booking.security.enabled=true")
 @AutoConfigureMockMvc
-class PublicRoutesContractTest {
+class PublicRoutesContractTest extends EmbeddedPostgresTestSupport {
 
     @Autowired
     private MockMvc mockMvc;

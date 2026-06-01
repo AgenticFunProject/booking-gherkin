@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.MvcResult;
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
-class LocalClientsContractTest {
+class LocalClientsContractTest extends EmbeddedPostgresTestSupport {
 
     @Autowired
     private MockMvc mockMvc;

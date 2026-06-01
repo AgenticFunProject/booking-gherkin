@@ -11,8 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.agenticfun.bookinggherkin.BookingGherkinApplication;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.math.BigDecimal;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.time.Year;
 import java.time.ZoneOffset;
@@ -20,7 +18,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.MediaType;
@@ -29,19 +26,15 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
-class BookingPersistenceRuntimeContractTest {
-
-    @TempDir
-    private Path tempDir;
+class BookingPersistenceRuntimeContractTest extends EmbeddedPostgresTestSupport {
 
     @Test
     void emptyDurableServiceRemainsEmptyAfterRestart() throws Exception {
-        Path runtimeFile = runtimeFile();
-
-        try (RunningApplication ignored = start(runtimeFile)) {
+        try (RunningApplication ignored = start()) {
+            ignored.bookingService().clear();
         }
 
-        try (RunningApplication restarted = start(runtimeFile)) {
+        try (RunningApplication restarted = start()) {
             restarted.mockMvc().perform(get("/api/v1/bookings")
                             .param("page", "0")
                             .param("size", "20"))
@@ -58,17 +51,17 @@ class BookingPersistenceRuntimeContractTest {
 
     @Test
     void createdBookingCanBeReadAfterRestart() throws Exception {
-        Path runtimeFile = runtimeFile();
         long bookingId;
         String bookingReference;
 
-        try (RunningApplication app = start(runtimeFile)) {
+        try (RunningApplication app = start()) {
+            app.bookingService().clear();
             JsonNode created = createBooking(app, durableFreightRequest());
             bookingId = created.get("id").asLong();
             bookingReference = created.get("bookingReference").asText();
         }
 
-        try (RunningApplication restarted = start(runtimeFile)) {
+        try (RunningApplication restarted = start()) {
             MvcResult result = restarted.mockMvc().perform(get("/api/v1/bookings/{bookingReference}", bookingReference))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(bookingId))
@@ -104,7 +97,8 @@ class BookingPersistenceRuntimeContractTest {
         Map<String, Long> bookingIdsByStatus = new HashMap<>();
         Map<String, String> referencesByStatus = new HashMap<>();
 
-        try (RunningApplication app = start(runtimeFile())) {
+        try (RunningApplication app = start()) {
+            app.bookingService().clear();
             reachStatus(app, createBooking(app, customerRequest(3201)).get("id").asLong(), "CONFIRMED");
             reachStatus(app, createBooking(app, customerRequest(3202)).get("id").asLong(), "IN_PROGRESS");
             reachStatus(app, createBooking(app, customerRequest(3203)).get("id").asLong(), "COMPLETED");
@@ -117,7 +111,7 @@ class BookingPersistenceRuntimeContractTest {
             }
         }
 
-        try (RunningApplication restarted = start(runtimeFile())) {
+        try (RunningApplication restarted = start()) {
             assertPersistedStatus(restarted, 3201, "CONFIRMED", bookingIdsByStatus, referencesByStatus);
             assertPersistedStatus(restarted, 3202, "IN_PROGRESS", bookingIdsByStatus, referencesByStatus);
             assertPersistedStatus(restarted, 3203, "COMPLETED", bookingIdsByStatus, referencesByStatus);
@@ -127,14 +121,14 @@ class BookingPersistenceRuntimeContractTest {
 
     @Test
     void bookingReferencesRemainUniqueAfterRestart() throws Exception {
-        Path runtimeFile = runtimeFile();
         String referenceBeforeRestart;
 
-        try (RunningApplication app = start(runtimeFile)) {
+        try (RunningApplication app = start()) {
+            app.bookingService().clear();
             referenceBeforeRestart = createBooking(app, customerRequest(3301)).get("bookingReference").asText();
         }
 
-        try (RunningApplication restarted = start(runtimeFile)) {
+        try (RunningApplication restarted = start()) {
             JsonNode createdAfterRestart = createBooking(restarted, customerRequest(3302));
             String referenceAfterRestart = createdAfterRestart.get("bookingReference").asText();
 
@@ -151,10 +145,10 @@ class BookingPersistenceRuntimeContractTest {
 
     @Test
     void customerAndStatusFilteredListsReflectDurableStateAfterRestart() throws Exception {
-        Path runtimeFile = runtimeFile();
         Map<String, String> aliases = new HashMap<>();
 
-        try (RunningApplication app = start(runtimeFile)) {
+        try (RunningApplication app = start()) {
+            app.bookingService().clear();
             aliases.put("durable-acme-pending", createBooking(app, tableRequest(
                     3401, 1401, 2401, "Durable Acme", "durable.acme@example.com",
                     "Pending durable cargo", "100.00", "20FT")).get("bookingReference").asText());
@@ -172,7 +166,7 @@ class BookingPersistenceRuntimeContractTest {
             reachStatus(app, idByReference(app, aliases.get("durable-initech-done")), "COMPLETED");
         }
 
-        try (RunningApplication restarted = start(runtimeFile)) {
+        try (RunningApplication restarted = start()) {
             MvcResult result = restarted.mockMvc().perform(get("/api/v1/bookings")
                             .param("customerId", "3401")
                             .param("status", "COMPLETED")
@@ -202,21 +196,24 @@ class BookingPersistenceRuntimeContractTest {
         }
     }
 
-    private Path runtimeFile() {
-        return tempDir.resolve("booking-state.json");
-    }
-
-    private RunningApplication start(Path runtimeFile) {
+    private RunningApplication start() {
         ConfigurableApplicationContext context = new SpringApplicationBuilder(BookingGherkinApplication.class)
                 .profiles("local")
                 .run(
-                        "--booking.persistence.enabled=true",
-                        "--booking.persistence.path=" + runtimeFile.toAbsolutePath(),
                         "--booking.security.enabled=false",
                         "--server.port=0",
-                        "--spring.main.banner-mode=off");
+                        "--spring.main.banner-mode=off",
+                        "--spring.datasource.url=" + jdbcUrl(),
+                        "--spring.datasource.username=" + username(),
+                        "--spring.datasource.password=" + password(),
+                        "--spring.datasource.driver-class-name=org.postgresql.Driver",
+                        "--spring.sql.init.mode=always");
         MockMvc mockMvc = MockMvcBuilders.webAppContextSetup((WebApplicationContext) context).build();
-        return new RunningApplication(context, mockMvc, context.getBean(ObjectMapper.class));
+        return new RunningApplication(
+                context,
+                mockMvc,
+                context.getBean(ObjectMapper.class),
+                context.getBean(BookingService.class));
     }
 
     private JsonNode createBooking(RunningApplication app, String request) throws Exception {
@@ -348,7 +345,8 @@ class BookingPersistenceRuntimeContractTest {
                   "quoteId": %d,
                   "customer": {
                     "name": "%s",
-                    "email": "%s"
+                    "email": "%s",
+                    "phone": "+36-1-555-%04d"
                   },
                   "cargo": {
                     "description": "%s",
@@ -358,24 +356,36 @@ class BookingPersistenceRuntimeContractTest {
                     { "type": "%s", "quantity": 1 }
                   ]
                 }
-                """.formatted(
-                customerId,
-                scheduleId,
-                quoteId,
-                customerName,
-                customerEmail,
-                cargoDescription,
-                new BigDecimal(weightKg).toPlainString(),
-                equipmentType);
+                """.formatted(customerId, scheduleId, quoteId, customerName, customerEmail, customerId, cargoDescription, weightKg, equipmentType);
     }
 
-    private record RunningApplication(
-            ConfigurableApplicationContext context,
-            MockMvc mockMvc,
-            ObjectMapper objectMapper) implements AutoCloseable {
+    private static final class RunningApplication implements AutoCloseable {
+        private final ConfigurableApplicationContext context;
+        private final MockMvc mockMvc;
+        private final ObjectMapper objectMapper;
+        private final BookingService bookingService;
 
-        JsonNode json(MvcResult result) throws Exception {
+        private RunningApplication(
+                ConfigurableApplicationContext context,
+                MockMvc mockMvc,
+                ObjectMapper objectMapper,
+                BookingService bookingService) {
+            this.context = context;
+            this.mockMvc = mockMvc;
+            this.objectMapper = objectMapper;
+            this.bookingService = bookingService;
+        }
+
+        private MockMvc mockMvc() {
+            return mockMvc;
+        }
+
+        private JsonNode json(MvcResult result) throws Exception {
             return objectMapper.readTree(result.getResponse().getContentAsString());
+        }
+
+        private BookingService bookingService() {
+            return bookingService;
         }
 
         @Override

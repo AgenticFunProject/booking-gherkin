@@ -12,7 +12,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.stereotype.Service;
+import org.springframework.context.event.EventListener;
 
 @Service
 public class BookingService {
@@ -25,17 +27,16 @@ public class BookingService {
     private final Map<String, BookingResponse> bookingsByReference = new ConcurrentHashMap<>();
     private final List<ExternalBookingValidator> externalValidators;
     private final EquipmentClient equipmentClient;
-    private final FileBookingPersistenceStore persistenceStore;
+    private final PostgresBookingPersistenceStore persistenceStore;
     private final Clock clock = Clock.systemUTC();
 
     public BookingService(
             List<ExternalBookingValidator> externalValidators,
             EquipmentClient equipmentClient,
-            FileBookingPersistenceStore persistenceStore) {
+            PostgresBookingPersistenceStore persistenceStore) {
         this.externalValidators = externalValidators;
         this.equipmentClient = equipmentClient;
         this.persistenceStore = persistenceStore;
-        restorePersistedBookings();
     }
 
     public BookingResponse create(CreateBookingRequest request) {
@@ -193,7 +194,10 @@ public class BookingService {
         bookingsByReference.put(booking.bookingReference(), booking);
     }
 
-    private void restorePersistedBookings() {
+    @EventListener(ApplicationReadyEvent.class)
+    public synchronized void restorePersistedBookings() {
+        bookingsByReference.clear();
+        bookingsById.clear();
         List<BookingResponse> restoredBookings = persistenceStore.load();
         restoredBookings.forEach(this::store);
         long highestSequence = restoredBookings.stream()

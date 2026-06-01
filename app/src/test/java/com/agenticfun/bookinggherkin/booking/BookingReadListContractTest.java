@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
-class BookingReadListContractTest {
+class BookingReadListContractTest extends EmbeddedPostgresTestSupport {
 
     @Autowired
     private MockMvc mockMvc;

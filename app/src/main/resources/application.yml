@@ -8,6 +8,14 @@ spring:
   web:
     resources:
       add-mappings: false
+  datasource:
+    url: ${BOOKING_DATABASE_URL:jdbc:postgresql://localhost:5432/booking_gherkin}
+    username: ${BOOKING_DATABASE_USERNAME:booking_gherkin}
+    password: ${BOOKING_DATABASE_PASSWORD:booking_gherkin}
+    driver-class-name: org.postgresql.Driver
+  sql:
+    init:
+      mode: always
 
 management:
   endpoints:
@@ -20,9 +28,6 @@ logging:
     org.springframework.web.servlet.PageNotFound: ERROR
 
 booking:
-  persistence:
-    enabled: true
-    path: ${BOOKING_RUNTIME_PATH:${java.io.tmpdir}/booking-gherkin-runtime/bookings.json}
   security:
     enabled: false
     jwt:

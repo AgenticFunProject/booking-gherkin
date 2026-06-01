@@ -8,6 +8,9 @@ spring:
   web:
     resources:
       add-mappings: false
+  sql:
+    init:
+      mode: always
 
 management:
   endpoints:
@@ -20,8 +23,6 @@ logging:
     org.springframework.web.servlet.PageNotFound: ERROR
 
 booking:
-  persistence:
-    enabled: false
   security:
     enabled: false
     jwt:
