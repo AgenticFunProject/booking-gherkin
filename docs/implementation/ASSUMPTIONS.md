@@ -54,6 +54,14 @@ explicitly requests a feature-specification change.
 - Affected feature files or scenarios: `features/booking-create.feature` scenarios "Create a booking with multiple equipment lines" and "Created booking details preserve customer, cargo, and equipment fields".
 - Follow-up needed: Revisit endpoint shape and persistence when implementing read/list, lifecycle, ownership, and persistence-runtime feature slices.
 
+### 2026-06-01 - PostgreSQL Persistence Runtime
+
+- Context: The implementation now persists booking data outside the process, and the prior JSON-file runtime storage no longer matches the current app behavior.
+- Assumption: The generated app uses PostgreSQL as its runtime persistence layer, with `spring.datasource.*` defaults pointing at a local database and tests using embedded PostgreSQL.
+- Risk: Production deployments still need a managed PostgreSQL instance, schema migration ownership, backup/restore, and connection-pool tuning before they are operationally complete.
+- Affected feature files or scenarios: `features/persistence-runtime.feature` scenarios that depend on durable booking storage across restart.
+- Follow-up needed: If the runtime schema expands, add migration tooling instead of relying on `schema.sql` alone.
+
 ### 2026-05-28 - First Slice Equipment Type Allowlist
 
 - Context: `features/booking-create.feature` accepts `20FT`, `40HC`, and `REEFER` examples and explicitly rejects `45FT`, but does not provide a complete equipment type catalog.

@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest(properties = "booking.security.enabled=true")
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
-class BookingCancellationContractTest {
+class BookingCancellationContractTest extends EmbeddedPostgresTestSupport {
 
     @Autowired
     private MockMvc mockMvc;

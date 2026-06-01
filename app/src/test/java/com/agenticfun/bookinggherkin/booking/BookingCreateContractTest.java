@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
-class BookingCreateContractTest {
+class BookingCreateContractTest extends EmbeddedPostgresTestSupport {
 
     private static final String VALID_BOOKING_REQUEST = """
             {

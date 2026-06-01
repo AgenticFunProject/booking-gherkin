@@ -32,7 +32,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 @SpringBootTest(properties = "booking.security.enabled=true")
 @AutoConfigureMockMvc
-class AuthOwnershipContractTest {
+class AuthOwnershipContractTest extends EmbeddedPostgresTestSupport {
 
     @Autowired
     private MockMvc mockMvc;

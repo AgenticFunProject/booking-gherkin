@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
-class BookingErrorHandlingContractTest {
+class BookingErrorHandlingContractTest extends EmbeddedPostgresTestSupport {
 
     private static final String API_BOOKINGS = "/api/v1/bookings";
     private static final String VALID_BOOKING_REQUEST = """

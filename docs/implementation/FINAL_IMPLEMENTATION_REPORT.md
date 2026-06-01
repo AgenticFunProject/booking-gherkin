@@ -5,6 +5,50 @@ report appears first.
 
 Do not place implementation reports under `features/`.
 
+### 2026-06-01 - PostgreSQL Persistence Migration
+
+- Feature files consumed: 1 (`features/persistence-runtime.feature`).
+- Scenarios identified: 5 restart and durability scenarios.
+- Scenarios implemented or mapped: 5.
+- Scenarios not implemented: 0.
+- Validation commands and results:
+  - `./mvnw test` from `app/`: passed; 120 tests, 0 failures, 0 errors, 0 skipped.
+  - `./mvnw verify` from `app/`: passed; repackaged jar was built successfully after the full contract suite.
+- Known gaps: The app now uses PostgreSQL instead of the previous JSON file store, but this is still a local generated service. Production-grade migrations, high-availability topology, and backup/restore automation remain outside the slice.
+- Assumptions: Runtime persistence now targets PostgreSQL via `spring.datasource.*` defaults; tests use embedded PostgreSQL.
+- Deferred requirements: Externalized migration tooling and managed production database setup remain for a later operational slice.
+- Unsupported scenarios: None identified in the consumed persistence feature file.
+- Feature-to-scenario or scenario-to-implementation mapping:
+  - Restart restore scenarios -> bookings are loaded from PostgreSQL on application ready instead of from a JSON file.
+  - Lifecycle persistence scenarios -> booking status and timestamps are written back to PostgreSQL after each create and transition.
+  - Reference uniqueness scenarios -> startup restores the sequence from persisted rows before generating the next booking reference.
+  - Filtered list scenarios -> list queries still come from the in-memory read model populated from PostgreSQL.
+- Files generated:
+  - `app/src/main/java/com/agenticfun/bookinggherkin/booking/PostgresBookingPersistenceStore.java`
+  - `app/src/main/resources/schema.sql`
+  - `app/src/test/java/com/agenticfun/bookinggherkin/booking/EmbeddedPostgresTestSupport.java`
+- Files manually edited after generation:
+  - `app/pom.xml`
+  - `app/src/main/java/com/agenticfun/bookinggherkin/booking/BookingService.java`
+  - `app/src/main/resources/application.yml`
+  - `app/src/test/java/com/agenticfun/bookinggherkin/booking/*.java`
+  - `app/src/test/resources/application.yml`
+  - `docs/implementation/ASSUMPTIONS.md`
+  - `docs/implementation/FINAL_IMPLEMENTATION_REPORT.md`
+- Components, modules, endpoints, commands, screens, or workflows created:
+  - PostgreSQL-backed booking persistence store.
+  - Embedded PostgreSQL contract-test support.
+  - Schema bootstrap for the `bookings` table.
+- Runtime/build/lint/smoke-test results: Maven `test` and `verify` both passed.
+- Local run instructions:
+  - Configure `BOOKING_DATABASE_URL`, `BOOKING_DATABASE_USERNAME`, and `BOOKING_DATABASE_PASSWORD` for the target PostgreSQL instance if the defaults are not suitable.
+  - Start the app with `cd app && ./mvnw spring-boot:run`.
+- Required environment variables: None for the default local settings; overrides are optional.
+- External services: PostgreSQL is now the application persistence dependency.
+- Seed or test data: Tests exercise create, read, list, lifecycle, and restart behavior against embedded PostgreSQL.
+- Deployment artifacts, reports, logs, or generated documentation: Maven build output remains under `app/target/`.
+- AI generation audit notes: This migration was generated from the persistence-runtime slice and updated to replace the prior local JSON-file store with PostgreSQL.
+
 ### 2026-05-28 - Final Demo Delivery Pass
 
 - Feature files consumed: 10 (`features/auth-ownership.feature`, `features/booking-cancellation.feature`, `features/booking-create.feature`, `features/booking-lifecycle.feature`, `features/booking-read-list.feature`, `features/demo.feature`, `features/error-handling.feature`, `features/local-clients.feature`, `features/persistence-runtime.feature`, `features/public-routes.feature`).

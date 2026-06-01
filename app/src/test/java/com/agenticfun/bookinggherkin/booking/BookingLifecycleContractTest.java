@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.MvcResult;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("local")
-class BookingLifecycleContractTest {
+class BookingLifecycleContractTest extends EmbeddedPostgresTestSupport {
 
     private static final String DEFAULT_BOOKING_REQUEST = """
             {
