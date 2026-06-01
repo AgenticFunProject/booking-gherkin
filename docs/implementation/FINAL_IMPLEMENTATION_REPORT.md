@@ -14,9 +14,9 @@ Do not place implementation reports under `features/`.
 - Validation commands and results:
   - `./mvnw test` from `app/`: passed; 120 tests, 0 failures, 0 errors, 0 skipped.
   - `./mvnw verify` from `app/`: passed; repackaged jar was built successfully after the full contract suite.
-- Known gaps: The app now uses PostgreSQL instead of the previous JSON file store, but this is still a local generated service. Production-grade migrations, high-availability topology, and backup/restore automation remain outside the slice.
-- Assumptions: Runtime persistence now targets PostgreSQL via `spring.datasource.*` defaults; tests use embedded PostgreSQL.
-- Deferred requirements: Externalized migration tooling and managed production database setup remain for a later operational slice.
+- Known gaps: The app now uses PostgreSQL instead of the previous JSON file store, but this is still a local generated service. Production-grade topology, backup/restore automation, and production-grade migration operations remain outside the slice.
+- Assumptions: Runtime persistence now targets PostgreSQL via `spring.datasource.*` defaults; tests use embedded PostgreSQL; Flyway owns the schema bootstrap for the `bookings` table.
+- Deferred requirements: Externalized migration tooling beyond Flyway versioned migrations and managed production database setup remain for a later operational slice.
 - Unsupported scenarios: None identified in the consumed persistence feature file.
 - Feature-to-scenario or scenario-to-implementation mapping:
   - Restart restore scenarios -> bookings are loaded from PostgreSQL on application ready instead of from a JSON file.
@@ -25,7 +25,7 @@ Do not place implementation reports under `features/`.
   - Filtered list scenarios -> list queries still come from the in-memory read model populated from PostgreSQL.
 - Files generated:
   - `app/src/main/java/com/agenticfun/bookinggherkin/booking/PostgresBookingPersistenceStore.java`
-  - `app/src/main/resources/schema.sql`
+  - `app/src/main/resources/db/migration/V1__create_bookings.sql`
   - `app/src/test/java/com/agenticfun/bookinggherkin/booking/EmbeddedPostgresTestSupport.java`
 - Files manually edited after generation:
   - `app/pom.xml`
