@@ -1,3 +1,9 @@
+# Gas Town / OpenCode runtime
+.beads/
+.opencode/
+.runtime/
+CLAUDE.md
+
 # Operating system files
 .DS_Store
 Thumbs.db
